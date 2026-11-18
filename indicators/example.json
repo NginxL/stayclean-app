@@ -1,0 +1,15 @@
+{
+  "campaigns": [
+    {
+      "id": "example-campaign",
+      "name": "Example campaign (template, matches nothing real)",
+      "firstSeen": "2026-01",
+      "summary": "Copy this file to ~/.stayclean/indicators.d/ and replace the values.",
+      "references": ["Where the indicators were published"],
+      "strings": ["stayclean-example-content-string"],
+      "fileNames": ["stayclean-example-payload.js"],
+      "homePaths": [".stayclean-example-staging"],
+      "processPatterns": ["stayclean-example-process [0-9]+"]
+    }
+  ]
+}
