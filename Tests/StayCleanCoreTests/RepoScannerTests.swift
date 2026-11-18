@@ -181,9 +181,9 @@ final class RepoScannerTests: XCTestCase {
         try repo.commit()
 
         let review = try repo.scan().section("runs-code")
-        XCTAssertEqual(review.severities(), [.info, .warning])
-        XCTAssertTrue(review[0].message.hasPrefix("prepare script runs on install: husky"))
-        XCTAssertEqual(review[1].path, "tools/package.json")
+        XCTAssertEqual(review.severities(), [.warning, .info])
+        XCTAssertEqual(review[0].path, "tools/package.json")
+        XCTAssertTrue(review[1].message.hasPrefix("prepare script runs on install: husky"))
     }
 
     func testEditorTaskThatRunsOnOpenIsAWarning() throws {
@@ -192,8 +192,8 @@ final class RepoScannerTests: XCTestCase {
         try repo.write(".vscode/settings.json", "{}")
         try repo.commit()
         let review = try repo.scan().section("runs-code")
-        XCTAssertEqual(review.severities(), [.info, .warning])
-        XCTAssertTrue(review[1].message.contains("as soon as the folder is opened"))
+        XCTAssertEqual(review.severities(), [.warning, .info])
+        XCTAssertTrue(review[0].message.contains("as soon as the folder is opened"))
     }
 
     func testAgentAndPackageManagerFilesAreListed() throws {
@@ -205,7 +205,7 @@ final class RepoScannerTests: XCTestCase {
         try repo.commit()
 
         let review = try repo.scan().section("runs-code")
-        XCTAssertEqual(review.compactMap(\.path), [".claude", ".claude/settings.local.json", ".npmrc", ".yarnrc.yml", "CLAUDE.md"])
+        XCTAssertEqual(review.compactMap(\.path), [".claude/settings.local.json", ".yarnrc.yml", ".claude", ".npmrc", "CLAUDE.md"])
         XCTAssertEqual(review.count(.warning), 2)
     }
 

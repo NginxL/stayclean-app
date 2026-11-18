@@ -101,6 +101,10 @@ struct WorkingTree {
             }
         }
         if findings.isEmpty { findings.append(.ok("nothing here runs code on install or open")) }
+        // Warnings first; within one severity the order stays by path.
+        findings = findings.enumerated()
+            .sorted { ($0.element.severity, $1.offset) > ($1.element.severity, $0.offset) }
+            .map(\.element)
         return SectionResult(id: "runs-code", title: "Code that runs on install or open", findings: findings)
     }
 
