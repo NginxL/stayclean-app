@@ -8,6 +8,13 @@ extensions, hidden staging folders, and malicious code hidden in build configs b
 of spaces. They never run `node`, `npm` or anything from what they scan, so they're safe to use
 on a machine you don't trust yet.
 
+This repository holds three things that share one set of checks:
+
+- **StayClean.app**, a macOS app with one window: press *Scan This Mac*, or drop a repository
+  folder on it.
+- **`stayclean`**, a command-line tool with the same engine, with text, Markdown and JSON output.
+- **The shell scanners** (`mac/`, `windows/`, `repo/`): no build step, nothing to install.
+
 > Built after a real backdoor lived for weeks on a developer's Mac, hid inside the global npm and
 > VS Code, and **survived a full wipe** because the machine was restored from infected sources.
 > These are the checks that finally found it, turned into tools anyone can use.
@@ -28,11 +35,69 @@ on a machine you don't trust yet.
 | Things that run code on install or open: lifecycle scripts, `.husky`, `.githooks`, `.vscode` tasks, `.npmrc`, `yarnPath`, non-registry dependencies, suspiciously large build configs | | | ✅ |
 | AI-agent settings (`.claude/`, `.cursor/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`) that run hooks or **pre-approve shell commands** | | | ✅ |
 
+The app and the `stayclean` tool also check:
+
+- **Known campaigns as data**: the padded build-config backdoor (2026), both Shai-Hulud npm
+  worms (2025), the chalk/debug wallet clipper (2025) and the Nx "s1ngularity" token stealer
+  (2025). New ones are added as a JSON file, without changing the scanner:
+  see [docs/indicators.md](docs/indicators.md).
+- **Invisible text**: long runs of invisible Unicode characters that hide code or instructions
+  in editor extensions and repositories, and text-direction controls in source files.
+- **SSH**: keys allowed to log in, scripts that run on login, commands in `~/.ssh/config`.
+- **Package manager and git settings**: an npm or pip registry that is not the official one,
+  `yarnPath`, git settings that run a program (`core.hooksPath`, `core.fsmonitor`,
+  `core.sshCommand`, filters), URL rewrites and plain-text credentials.
+- **AI coding agents**: MCP servers that download and run an unpinned package every time they
+  start, and agents set to run every command without asking.
+- **Inside a repository's `.git` folder**: active hooks and settings that run programs. These
+  are not part of any commit, so a copied or unpacked repository can carry them unnoticed.
+- **Cron jobs**, library injection in launch items, and switched-off automatic security updates.
+
 Results are one of **`clean`**, **`warnings`** (worth a look, often settings) or **`INFECTED`**.
 In a terminal the result is shown as a big colored banner (green, yellow or red). Reports, logs and
 piped output stay plain. Use `NO_COLOR=1` to turn colors off, or `FORCE_COLOR=1` (macOS) / `-Color` (Windows) to force them.
 
-## Quick start
+## The macOS app
+
+Needs macOS 14 or later and Xcode's command-line tools to build.
+
+```bash
+scripts/make-app.sh          # builds build/StayClean.app
+open build/StayClean.app
+```
+
+- **Scan This Mac** runs every check and shows the answer first: clean, things to look at, or
+  backdoor found. Checks that need attention are open; the rest are one line each.
+- **Scan a Repository…**, or drop a folder on the window, scans a repository before you install,
+  build or open it.
+- **Save Report** writes the result as a Markdown file. **Campaigns** lists what the scanner knows.
+- Right-click a finding to show the file in Finder or copy the line.
+
+The app is read-only: it never runs, changes or uploads what it scans, and it makes no network
+connections. It is signed for the Mac it was built on; it is not notarised.
+
+To start it with a scan, for a shortcut or a login item:
+
+```bash
+open -a StayClean --args --scan
+open -a StayClean --args --repo=/path/to/repository
+```
+
+## The command-line tool
+
+```bash
+swift build -c release
+.build/release/stayclean                     # scan this Mac
+.build/release/stayclean repo path/to/repo   # scan a repository
+.build/release/stayclean indicators          # list known campaigns
+```
+
+Options: `--json`, `--markdown`, `--quiet`, `--report`, `--report-dir <folder>`,
+`--indicators <file>`. Exit codes are `0` clean, `1` infected or payload found, `2` warnings
+only, `64` usage error. The app bundle carries the same tool at
+`StayClean.app/Contents/Resources/stayclean`.
+
+## The shell scanners
 
 **macOS**
 ```bash
@@ -133,6 +198,24 @@ Keep your OS protections on, use an outbound firewall
 repo from a stranger on your main machine. Use a throwaway VM.
 
 Found a new marker or hiding place? Please open an issue or see [SECURITY.md](SECURITY.md).
+
+## Development
+
+```bash
+swift build        # core, command-line tool and app
+swift test         # unit tests; they build throwaway home folders and git repositories
+```
+
+The code has no third-party dependencies. `Sources/StayCleanCore` holds the checks, each one a
+small type with its own tests; `Sources/stayclean` and `Sources/StayCleanApp` are thin layers
+over it. See [run_instruction.md](run_instruction.md) for the full steps.
+
+## History of this repository
+
+The shell scanners were written in September 2026 and are published as
+[SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean); their commits are kept
+here unchanged. The Swift core, the command-line tool and the macOS app were added in
+November 2026 and exist only in this repository. They were prepared with AI assistance.
 
 ## Author
 
