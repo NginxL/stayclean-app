@@ -156,6 +156,18 @@ final class RepoScannerTests: XCTestCase {
         XCTAssertEqual(report.section("working-tree")[0].path, "node_modules/dep/index.js")
     }
 
+    func testPathsStayRelativeWhenTheFolderIsReachedThroughALink() throws {
+        let repo = try Repo()
+        try repo.write("lib/a.js", Payload.padded)
+        try repo.commit()
+        let link = repo.root.deletingLastPathComponent().appendingPathComponent("stayclean-link-\(UUID().uuidString)")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: repo.root)
+        defer { try? FileManager.default.removeItem(at: link) }
+
+        let report = try RepoScanner(directory: link).run()
+        XCTAssertEqual(report.section("working-tree").first?.path, "lib/a.js")
+    }
+
     func testPaddingInMarkdownIsNotAPayload() throws {
         let repo = try Repo()
         try repo.write("table.md", "| a |" + String(repeating: " ", count: 500) + "| b |\n")

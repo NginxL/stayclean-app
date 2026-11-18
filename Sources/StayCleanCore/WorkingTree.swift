@@ -29,10 +29,18 @@ struct WorkingTree {
     /// Every file and folder below the root, except the `.git` folder.
     private func entries() -> [Entry] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .fileSizeKey]
+        // Listings return real paths, so resolve links in the root first (/tmp, /var on macOS).
+        // Otherwise the root would not be a prefix of what it contains.
+        var base = root.path
+        if let real = realpath(root.path, nil) {
+            base = String(cString: real)
+            free(real)
+        }
         guard let walker = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true }
+            at: URL(fileURLWithPath: base), includingPropertiesForKeys: keys, options: [],
+            errorHandler: { _, _ in true }
         ) else { return [] }
-        let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
+        let prefix = base.hasSuffix("/") ? base : base + "/"
         var result: [Entry] = []
         for case let url as URL in walker {
             if url.lastPathComponent == ".git" {
