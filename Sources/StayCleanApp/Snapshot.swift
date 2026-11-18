@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import StayCleanCore
 
 /// Development aid: `StayClean --scan --snapshot=out.png` saves a picture of the
 /// window once the scan is done and quits. Used for the screenshots in the README.
