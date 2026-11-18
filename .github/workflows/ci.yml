@@ -10,8 +10,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash -n mac/stayclean-mac.sh && bash -n repo/scan-repo.sh
-      - run: shellcheck -S error mac/stayclean-mac.sh repo/scan-repo.sh
+      - run: bash -n mac/stayclean-mac.sh && bash -n repo/scan-repo.sh && bash -n scripts/make-app.sh
+      - run: shellcheck -S error mac/stayclean-mac.sh repo/scan-repo.sh scripts/make-app.sh
+
+  swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build and test
+        run: |
+          swift build
+          swift test
+      - name: Build the app
+        run: |
+          scripts/make-app.sh
+          build/StayClean.app/Contents/Resources/stayclean --version
+      - name: Scanner must find a planted payload
+        run: |
+          T=$(mktemp -d) && cd "$T" && git init -q -b main
+          { echo "module.exports={}"; printf '%400s' ''; echo "x()"; } > babel.config.js
+          git add . && git -c user.email=ci@x -c user.name=ci commit -qm test
+          if "$GITHUB_WORKSPACE/build/StayClean.app/Contents/Resources/stayclean" repo "$T"; then echo "missed the payload"; exit 1; fi
+      - name: Repository and its build output must scan clean
+        run: build/StayClean.app/Contents/Resources/stayclean repo .
 
   self-scan:
     runs-on: ubuntu-latest
