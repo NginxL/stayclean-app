@@ -19,9 +19,13 @@ final class Fixture {
     var indicators = IndicatorSet.builtIn
 
     init() throws {
-        // Folder listings return the real path, so start from it (/var is a link on macOS).
-        base = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("stayclean-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Folder listings return the real path, so start from it (/var is a link on macOS).
+        guard let real = realpath(folder.path, nil) else { throw CocoaError(.fileNoSuchFile) }
+        defer { free(real) }
+        base = URL(fileURLWithPath: String(cString: real))
         home = base.appendingPathComponent("home")
         root = base.appendingPathComponent("root")
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
