@@ -11,6 +11,7 @@ public struct MachineScanner: Sendable {
         ProcessesCheck(),
         StartupItemsCheck(),
         RemoteAccessCheck(),
+        NetworkTrustCheck(),
         DeveloperSettingsCheck(),
         AgentSettingsCheck(),
         ProtectionCheck()
