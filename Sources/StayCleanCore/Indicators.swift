@@ -18,6 +18,8 @@ public struct Campaign: Codable, Sendable, Equatable {
     public let homePaths: [String]
     /// Regular expressions matched against running command lines.
     public let processPatterns: [String]
+    /// Releases published by the attackers, each as `name@version`.
+    public let packages: [String]
 
     public init(
         id: String,
@@ -28,7 +30,8 @@ public struct Campaign: Codable, Sendable, Equatable {
         strings: [String] = [],
         fileNames: [String] = [],
         homePaths: [String] = [],
-        processPatterns: [String] = []
+        processPatterns: [String] = [],
+        packages: [String] = []
     ) {
         self.id = id
         self.name = name
@@ -39,6 +42,12 @@ public struct Campaign: Codable, Sendable, Equatable {
         self.fileNames = fileNames
         self.homePaths = homePaths
         self.processPatterns = processPatterns
+        self.packages = packages
+    }
+
+    /// How many separate things the scanner looks for because of this campaign.
+    public var indicatorCount: Int {
+        strings.count + fileNames.count + homePaths.count + processPatterns.count + packages.count
     }
 
     public init(from decoder: Decoder) throws {
@@ -52,6 +61,7 @@ public struct Campaign: Codable, Sendable, Equatable {
         fileNames = try values.decodeIfPresent([String].self, forKey: .fileNames) ?? []
         homePaths = try values.decodeIfPresent([String].self, forKey: .homePaths) ?? []
         processPatterns = try values.decodeIfPresent([String].self, forKey: .processPatterns) ?? []
+        packages = try values.decodeIfPresent([String].self, forKey: .packages) ?? []
     }
 }
 
@@ -62,6 +72,7 @@ public enum IndicatorError: Error, Equatable, CustomStringConvertible {
     case invalidFileName(campaign: String, value: String)
     case invalidHomePath(campaign: String, value: String)
     case invalidPattern(campaign: String, value: String)
+    case invalidPackage(campaign: String, value: String)
     case unreadable(path: String, reason: String)
 
     public var description: String {
@@ -78,6 +89,8 @@ public enum IndicatorError: Error, Equatable, CustomStringConvertible {
             return "\(campaign): home path '\(value)' must be relative and stay inside the home folder"
         case .invalidPattern(let campaign, let value):
             return "\(campaign): '\(value)' is not a valid regular expression"
+        case .invalidPackage(let campaign, let value):
+            return "\(campaign): package '\(value)' must be a name and an exact version, such as left-pad@1.3.0"
         case .unreadable(let path, let reason):
             return "\(path): \(reason)"
         }
@@ -87,6 +100,8 @@ public enum IndicatorError: Error, Equatable, CustomStringConvertible {
 /// Every campaign the scanner looks for.
 public struct IndicatorSet: Codable, Sendable, Equatable {
     public static let minimumStringLength = 6
+    /// `name@1.2.3` or `@scope/name@1.2.3`, with nothing left open about the version.
+    static let exactPackage = #"^(@[a-z0-9~._-]+/)?[a-z0-9~._-]+@\d+\.\d+\.\d+[0-9A-Za-z.+-]*$"#
 
     public private(set) var campaigns: [Campaign]
 
@@ -130,6 +145,17 @@ public struct IndicatorSet: Codable, Sendable, Equatable {
         }
     }
 
+    /// Compromised release (`name@version`) → campaign id.
+    public var packages: [String: String] {
+        var result: [String: String] = [:]
+        for campaign in campaigns {
+            for package in campaign.packages where result[package] == nil {
+                result[package] = campaign.id
+            }
+        }
+        return result
+    }
+
     public func campaign(_ id: String) -> Campaign? {
         campaigns.first { $0.id == id }
     }
@@ -171,6 +197,9 @@ public struct IndicatorSet: Codable, Sendable, Equatable {
             }
             for value in campaign.processPatterns where (try? NSRegularExpression(pattern: value)) == nil {
                 throw IndicatorError.invalidPattern(campaign: campaign.id, value: value)
+            }
+            for value in campaign.packages where !value.matches(IndicatorSet.exactPackage) {
+                throw IndicatorError.invalidPackage(campaign: campaign.id, value: value)
             }
         }
     }
