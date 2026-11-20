@@ -46,6 +46,7 @@ public struct RepoScanner: Sendable {
         if git.text("rev-parse", "--is-inside-work-tree") == "true" {
             let tree = WorkingTree(root: directory, indicators: indicators, scanner: scanner)
             sections.append(tree.payloads())
+            sections.append(tree.dependencies())
             sections.append(tree.review())
         }
         sections.append(gitSettings(URL(fileURLWithPath: gitFolder)))

@@ -81,6 +81,43 @@ struct WorkingTree {
         return SectionResult(id: "working-tree", title: "Working tree", findings: findings)
     }
 
+    // MARK: Compromised releases
+
+    /// Compares every locked and installed package version with the releases that
+    /// are known to have been published by attackers.
+    func dependencies() -> SectionResult {
+        let compromised = indicators.packages
+        var findings: [Finding] = []
+        var versions = Set<String>()
+        var sources = 0
+        for entry in entries() where !entry.isDirectory && entry.size <= PackageVersions.sizeLimit {
+            var found = Set<String>()
+            if entry.insideDependencies {
+                guard entry.name == "package.json", let data = try? Data(contentsOf: entry.url),
+                      let package = PackageVersions.installed(data) else { continue }
+                found = [package]
+            } else if PackageVersions.lockFileNames.contains(entry.name) {
+                guard let data = try? Data(contentsOf: entry.url) else { continue }
+                found = PackageVersions.locked(fileName: entry.name, data: data)
+                sources += 1
+            } else {
+                continue
+            }
+            versions.formUnion(found)
+            for package in found.sorted() where findings.count < RepoScanner.findingLimit {
+                guard let campaign = compromised[package] else { continue }
+                let label = indicators.campaign(campaign)?.name ?? campaign
+                findings.append(.bad("\(package) is a release published by attackers (\(label))", path: entry.path, campaign: campaign))
+            }
+        }
+        if findings.isEmpty {
+            findings.append(versions.isEmpty
+                ? .ok("no lock file and no installed packages to check")
+                : .ok("\(versions.count) package versions checked, none is a known compromised release"))
+        }
+        return SectionResult(id: "dependencies", title: "Known compromised packages", findings: findings)
+    }
+
     // MARK: Things that run code
 
     func review() -> SectionResult {
