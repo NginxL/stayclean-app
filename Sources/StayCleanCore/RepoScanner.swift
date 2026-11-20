@@ -154,6 +154,12 @@ public struct RepoScanner: Sendable {
         if hits.contains(.invisibleText) {
             findings.append(.warning("long run of invisible characters (hidden code or instructions?)", path: location))
         }
+        if hits.contains(.decodeAndRun) {
+            findings.append(.warning("decodes hidden text and runs it as code in one step", path: location))
+        }
+        if hits.contains(.obfuscatedNames) {
+            findings.append(.warning("machine-obfuscated code (\(ContentScanner.obfuscatedNameThreshold)+ scrambled names)", path: location))
+        }
         if hits.contains(.bidiControl) {
             findings.append(.info("text-direction control characters: check the code reads the way it runs", path: location))
         }
