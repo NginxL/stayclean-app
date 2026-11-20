@@ -1,10 +1,11 @@
 import Foundation
 
 /// Ways back into the machine that survive a password change: SSH keys allowed to
-/// log in, and SSH settings that run a command on every connection.
+/// log in, SSH settings that run a command on every connection, and a build runner
+/// that takes its commands from a repository.
 public struct RemoteAccessCheck: Check {
     public let id = "remote-access"
-    public let title = "SSH access"
+    public let title = "SSH and remote access"
 
     static let commandOptions = #"(?i)^\s*(ProxyCommand|LocalCommand|KnownHostsCommand)\s+(.+)$"#
     static let downloadedCode = #"curl|wget|base64|python3? -c|node |/tmp/|bash -c|sh -c"#
@@ -42,7 +43,35 @@ public struct RemoteAccessCheck: Check {
             }
         }
 
-        return findings.isEmpty ? [.ok("no SSH keys allowed in, no commands in SSH config")] : findings
+        findings.append(contentsOf: buildRunners(context))
+        return findings.isEmpty ? [.ok("no SSH keys allowed in, no commands in SSH config, no build runner")] : findings
+    }
+
+    /// A GitHub Actions runner keeps its registration in a `.runner` file. Whoever can
+    /// change the workflows of the repository it serves can run commands on this Mac.
+    private func buildRunners(_ context: ScanContext) -> [Finding] {
+        let top = context.children(of: context.home).filter(context.isDirectory)
+            .filter { $0.lastPathComponent != "Library" }
+        let folders = top + top.flatMap { context.children(of: $0).filter(context.isDirectory) }
+        var findings: [Finding] = []
+        for folder in folders {
+            let registration = folder.appendingPathComponent(".runner")
+            guard let text = context.text(of: registration, limit: 1_000_000) else { continue }
+            let campaigns = context.scanner.scan(Data(text.utf8), checks: .markers).compactMap { hit -> String? in
+                if case .marker(let campaign, _) = hit { return campaign }
+                return nil
+            }
+            if let campaign = campaigns.sorted().first {
+                let label = context.indicators.campaign(campaign)?.name ?? campaign
+                findings.append(.bad("this Mac is registered as a build runner of \(label)", path: folder.path, campaign: campaign))
+            } else {
+                findings.append(.info(
+                    "this Mac is registered as a GitHub Actions runner; workflows of that repository run commands here",
+                    path: folder.path
+                ))
+            }
+        }
+        return findings
     }
 
     private func lines(of text: String) -> [String] {
