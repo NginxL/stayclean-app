@@ -25,6 +25,7 @@ public struct TreeScanner: Sendable {
         ) else { return [] }
 
         let payloadNames = context.indicators.fileNames
+        let compromised = context.indicators.packages
         for case let file as URL in walker {
             if findings.count >= limit { break }
             guard let values = try? file.resourceValues(forKeys: Set(keys)),
@@ -33,6 +34,16 @@ public struct TreeScanner: Sendable {
             if let campaign = payloadNames[file.lastPathComponent] {
                 findings.append(.bad("payload file of \(name(of: campaign))", path: file.path, campaign: campaign))
                 continue
+            }
+            if file.lastPathComponent == "package.json", !compromised.isEmpty,
+               (values.fileSize ?? 0) <= TreeScanner.sourceSizeLimit,
+               let data = try? Data(contentsOf: file),
+               let package = PackageVersions.installed(data),
+               let campaign = compromised[package] {
+                findings.append(.bad(
+                    "\(package) is a release published by attackers (\(name(of: campaign)))",
+                    path: file.path, campaign: campaign
+                ))
             }
             findings.append(contentsOf: scan(file: file, size: values.fileSize ?? 0))
         }

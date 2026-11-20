@@ -97,6 +97,15 @@ final class PackageChecksTests: XCTestCase {
 
     // MARK: Electron apps
 
+    func testCompromisedReleaseAmongGlobalPackagesIsBad() throws {
+        try machine.system("opt/homebrew/lib/node_modules/debug/package.json", #"{"name": "debug", "version": "4.4.2"}"#)
+        try machine.system("opt/homebrew/lib/node_modules/ms/package.json", #"{"name": "ms", "version": "2.1.3"}"#)
+        let findings = NodeInstallsCheck().run(machine.context)
+        XCTAssertEqual(findings.count(.bad), 1)
+        XCTAssertEqual(findings[0].campaign, "npm-wallet-clipper")
+        XCTAssertTrue(findings[0].message.hasPrefix("debug@4.4.2 is a release published by attackers"))
+    }
+
     func testCountsElectronAppsAndSkipsNativeOnes() throws {
         try machine.system("Applications/Editor.app/Contents/Resources/app.asar", "bundle " + Payload.clean)
         try machine.system("Applications/Native.app/Contents/Resources/icon.icns", "")
