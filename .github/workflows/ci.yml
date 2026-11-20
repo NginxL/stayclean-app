@@ -27,6 +27,8 @@ jobs:
         run: |
           scripts/make-app.sh
           build/StayClean.app/Contents/Resources/stayclean --version
+      - name: Every detection method must recognise its sample
+        run: build/StayClean.app/Contents/Resources/stayclean selftest
       - name: Scanner must find a planted payload
         run: |
           T=$(mktemp -d) && cd "$T" && git init -q -b main
