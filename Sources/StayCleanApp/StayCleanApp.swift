@@ -39,6 +39,8 @@ struct StayCleanApp: App {
                 Button("Scan Repository…") { model.chooseRepository() }
                     .keyboardShortcut("o")
                     .disabled(model.isScanning)
+                Button("Test Detection") { model.testDetection() }
+                    .keyboardShortcut("t")
                 Divider()
                 Button("Save Report…") { model.saveReport() }
                     .keyboardShortcut("s")

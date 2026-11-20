@@ -11,7 +11,8 @@ enum Snapshot {
 
     /// Saves every visible window: the first to `path`, the others with a number added.
     static func saveAndQuit(to path: String) {
-        defer { NSApp.terminate(nil) }
+        // An open sheet makes the app refuse a polite request to quit.
+        defer { exit(0) }
         let file = URL(fileURLWithPath: path)
         for (index, window) in NSApp.windows.filter(\.isVisible).enumerated() {
             // The frame view around the content draws the title bar and the window background.

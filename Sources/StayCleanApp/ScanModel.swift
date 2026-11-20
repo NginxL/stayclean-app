@@ -19,6 +19,9 @@ final class ScanModel: ObservableObject {
     /// Changes with every scan, so the list starts fresh.
     @Published private(set) var scanID = UUID()
     @Published var errorMessage: String?
+    /// True while the detection test is shown; its result arrives a moment later.
+    @Published var showsSelfTest = false
+    @Published private(set) var selfTest: SelfTest.Report?
 
     let indicators: IndicatorSet
     let indicatorProblems: [String]
@@ -98,6 +101,23 @@ final class ScanModel: ObservableObject {
     private func fail(_ message: String) {
         progress = nil
         errorMessage = message
+    }
+
+    // MARK: Detection test
+
+    /// Plants a harmless sample of everything the scanner looks for and checks each is found.
+    func testDetection() {
+        selfTest = nil
+        showsSelfTest = true
+        let test = SelfTest(indicators: indicators)
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let report = test.run()
+            await self?.finish(report)
+        }
+    }
+
+    private func finish(_ report: SelfTest.Report) {
+        selfTest = report
     }
 
     // MARK: Report
