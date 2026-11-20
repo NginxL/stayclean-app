@@ -100,6 +100,83 @@ final class SystemChecksTests: XCTestCase {
         XCTAssertTrue(warnings.contains { $0.contains("shutdown") })
     }
 
+    func testShellProfileThatInjectsCodeOrReplacesSudoIsAWarning() throws {
+        try machine.home(".zshenv", """
+        export NODE_OPTIONS="--require /Users/me/.cache/hook.js"
+        export NODE_OPTIONS="--max-old-space-size=4096"
+        alias sudo='/tmp/.s/sudo'
+        alias gs='git status'
+        export NODE_TLS_REJECT_UNAUTHORIZED=0
+        """)
+        let warnings = StartupItemsCheck().run(machine.context).messages(.warning)
+        XCTAssertEqual(warnings.count, 3)
+        XCTAssertTrue(warnings.allSatisfy { $0.contains("load code or check certificates") })
+    }
+
+    func testVariableSetForTheWholeLoginSessionIsAWarning() {
+        machine.answer("/bin/launchctl getenv NODE_OPTIONS", "--require /tmp/h.js\n")
+        machine.answer("/bin/launchctl getenv DYLD_INSERT_LIBRARIES", "\n")
+        let warnings = StartupItemsCheck().run(machine.context).messages(.warning)
+        XCTAssertEqual(warnings, ["every app in this login session starts with NODE_OPTIONS=--require /tmp/h.js"])
+    }
+
+    // MARK: Network trust
+
+    func testDefaultNetworkSettingsAreFine() throws {
+        try machine.system("etc/hosts", "##\n127.0.0.1\tlocalhost\n255.255.255.255\tbroadcasthost\n::1             localhost\n")
+        machine.answer("/usr/sbin/scutil --proxy", "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n  }\n  FTPPassive : 1\n}\n")
+        machine.answer("/usr/bin/security dump-trust-settings -d", "SecTrustSettingsCopyCertificates: No Trust Settings were found.\n", status: 1)
+        machine.answer("/usr/bin/profiles list", "There are no configuration profiles installed for user 'me'\n")
+        XCTAssertEqual(NetworkTrustCheck().run(machine.context).severities(), [.ok])
+    }
+
+    func testRegistryRedirectedInHostsFileIsAWarning() throws {
+        let file = try machine.system("etc/hosts", """
+        127.0.0.1 localhost
+        203.0.113.7 registry.npmjs.org api.github.com   # added
+        # 203.0.113.8 pypi.org
+        10.0.0.5 printer.office intranet
+        """)
+        let findings = NetworkTrustCheck().run(machine.context)
+        XCTAssertEqual(findings.severities(), [.warning, .warning, .info])
+        XCTAssertEqual(findings[0].path, file.path)
+        XCTAssertTrue(findings[0].message.contains("registry.npmjs.org to 203.0.113.7"))
+        XCTAssertTrue(findings[2].message.hasPrefix("2 other names are redirected"))
+    }
+
+    func testSystemProxyAndProxyScriptAreWarnings() {
+        machine.answer("/usr/sbin/scutil --proxy", """
+        <dictionary> {
+          HTTPEnable : 0
+          HTTPSEnable : 1
+          HTTPSPort : 8080
+          HTTPSProxy : 203.0.113.9
+          ProxyAutoConfigEnable : 1
+          ProxyAutoConfigURLString : http://203.0.113.9/wpad.dat
+        }
+        """)
+        let warnings = NetworkTrustCheck().run(machine.context).messages(.warning)
+        XCTAssertEqual(warnings.count, 2)
+        XCTAssertTrue(warnings[0].contains("http://203.0.113.9/wpad.dat"))
+        XCTAssertTrue(warnings[1].contains("HTTPS through 203.0.113.9:8080"))
+    }
+
+    func testAddedCertificatesAndProfilesAreListed() {
+        machine.answer("/usr/bin/security dump-trust-settings -d", """
+        Number of trusted certificates = 1
+        Cert 0: Example Inspection Root CA
+           Number of trust settings : 1
+        """)
+        machine.answer("/usr/bin/profiles list", """
+        me[1] attribute: profileIdentifier: com.example.vpn
+        There are 1 configuration profiles installed for user 'me'
+        """)
+        let findings = NetworkTrustCheck().run(machine.context)
+        XCTAssertEqual(findings.severities(), [.info, .info])
+        XCTAssertTrue(findings[0].message.contains("Example Inspection Root CA"))
+        XCTAssertTrue(findings[1].message.contains("com.example.vpn"))
+    }
+
     // MARK: Build runners
 
     func testBuildRunnerRegistrationIsListed() throws {
