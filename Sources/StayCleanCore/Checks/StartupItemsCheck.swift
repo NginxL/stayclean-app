@@ -15,6 +15,13 @@ public struct StartupItemsCheck: Check {
     /// A shell startup line that runs downloaded or inline code, or powers the machine off.
     static let profilePattern = #"node -e|curl [^#]*\| *(ba|z)?sh|wget [^#]*\| *(ba|z)?sh|base64 -(d|D)|eval "\$\(curl|shutdown -[hr]"#
 
+    /// A shell startup line that makes every later program load extra code, skip
+    /// certificate checks, or replaces the command that asks for a password.
+    static let environmentPattern = #"^(export\s+)?(NODE_OPTIONS=.*(--require|--import|-r\s)|DYLD_INSERT_LIBRARIES=|LD_PRELOAD=|NODE_TLS_REJECT_UNAUTHORIZED=["']?0|GIT_SSL_NO_VERIFY=|PYTHONSTARTUP=|BASH_ENV=)|^alias\s+(sudo|su|ssh|security)="#
+
+    /// Variables that, set for the whole login session, reach every app started from the Dock.
+    static let sessionVariables = ["NODE_OPTIONS", "DYLD_INSERT_LIBRARIES"]
+
     static let profiles = [".zshrc", ".zprofile", ".zshenv", ".zlogin", ".bashrc", ".bash_profile", ".profile"]
 
     public init() {}
@@ -24,6 +31,7 @@ public struct StartupItemsCheck: Check {
         findings.append(.ok("LaunchAgents and LaunchDaemons reviewed"))
         findings.append(contentsOf: cronJobs(context))
         findings.append(contentsOf: shellProfiles(context))
+        findings.append(contentsOf: sessionEnvironment(context))
         findings.append(.ok("shell startup files reviewed"))
         return findings
     }
@@ -69,6 +77,15 @@ public struct StartupItemsCheck: Check {
         }
     }
 
+    private func sessionEnvironment(_ context: ScanContext) -> [Finding] {
+        StartupItemsCheck.sessionVariables.compactMap { name in
+            let result = context.runner.run("/bin/launchctl", ["getenv", name])
+            let value = result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard result.ran, result.status == 0, !value.isEmpty else { return nil }
+            return .warning("every app in this login session starts with \(name)=\(value.truncated(120))")
+        }
+    }
+
     private func shellProfiles(_ context: ScanContext) -> [Finding] {
         var findings: [Finding] = []
         for name in StartupItemsCheck.profiles {
@@ -76,11 +93,18 @@ public struct StartupItemsCheck: Check {
             guard let text = context.text(of: file) else { continue }
             for (number, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
-                guard !trimmed.hasPrefix("#"), trimmed.matches(StartupItemsCheck.profilePattern) else { continue }
-                findings.append(.warning(
-                    "shell startup file runs downloaded or inline code, line \(number + 1): \(trimmed.truncated(160))",
-                    path: file.path
-                ))
+                guard !trimmed.hasPrefix("#") else { continue }
+                if trimmed.matches(StartupItemsCheck.profilePattern) {
+                    findings.append(.warning(
+                        "shell startup file runs downloaded or inline code, line \(number + 1): \(trimmed.truncated(160))",
+                        path: file.path
+                    ))
+                } else if trimmed.matches(StartupItemsCheck.environmentPattern) {
+                    findings.append(.warning(
+                        "shell startup file changes how programs load code or check certificates, line \(number + 1): \(trimmed.truncated(160))",
+                        path: file.path
+                    ))
+                }
             }
         }
         return findings
