@@ -29,7 +29,8 @@ scan. `stayclean indicators` shows what was loaded.
       "strings": ["a-string-found-only-in-the-payload"],
       "fileNames": ["payload-file-name.js"],
       "homePaths": [".hidden-staging-folder"],
-      "processPatterns": ["regular expression for a running command line"]
+      "processPatterns": ["regular expression for a running command line"],
+      "packages": ["package-name@1.2.3"]
     }
   ]
 }
@@ -44,6 +45,7 @@ template that loads as it is.
 | `fileNames` | Exact file names, in the same places | `BAD` |
 | `homePaths` | Folders relative to the home folder | `BAD` |
 | `processPatterns` | Command lines of running processes | `BAD` |
+| `packages` | Releases published by the attackers, as `name@version`: looked up in npm, yarn, pnpm and bun lock files, in a repository's `node_modules`, and in global packages, caches and editor extensions | `BAD` |
 
 ## Rules the loader enforces
 
@@ -51,6 +53,7 @@ template that loads as it is.
 - `fileNames` are plain names without folders.
 - `homePaths` are relative and stay inside the home folder (no leading `/` or `~`, no `..`).
 - `processPatterns` are valid regular expressions.
+- `packages` name one exact version each (`name@1.2.3`), never a range or a tag.
 - Every `id` is used once per file.
 
 ## Choosing good indicators

@@ -9,7 +9,8 @@
       "strings": ["stayclean-example-content-string"],
       "fileNames": ["stayclean-example-payload.js"],
       "homePaths": [".stayclean-example-staging"],
-      "processPatterns": ["stayclean-example-process [0-9]+"]
+      "processPatterns": ["stayclean-example-process [0-9]+"],
+      "packages": ["stayclean-example-package@0.0.1"]
     }
   ]
 }
