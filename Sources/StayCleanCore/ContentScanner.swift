@@ -10,6 +10,10 @@ public enum ContentHit: Equatable, Hashable, Sendable {
     case invisibleText
     /// Bidirectional control characters, which can make code read differently than it runs.
     case bidiControl
+    /// Text that is decoded and run in one step, such as `eval` of a base64 string.
+    case decodeAndRun
+    /// Many machine-scrambled names (`_0x3fa2…`), the output of a JavaScript obfuscator.
+    case obfuscatedNames
 }
 
 /// Looks for known markers and hiding tricks in file contents. It never runs,
@@ -22,7 +26,8 @@ public struct ContentScanner: Sendable {
         public static let markers = Checks(rawValue: 1 << 0)
         public static let padding = Checks(rawValue: 1 << 1)
         public static let unicode = Checks(rawValue: 1 << 2)
-        public static let all: Checks = [.markers, .padding, .unicode]
+        public static let obfuscation = Checks(rawValue: 1 << 3)
+        public static let all: Checks = [.markers, .padding, .unicode, .obfuscation]
     }
 
     public struct Marker: Equatable, Sendable {
@@ -41,12 +46,24 @@ public struct ContentScanner: Sendable {
     /// use up to seven, so the threshold stays well above that.
     public static let invisibleRunThreshold = 16
 
+    /// Scrambled names in one file that count as obfuscated code. Hand-written code has none.
+    public static let obfuscatedNameThreshold = 50
+
+    /// Calls that turn encoded text straight into running code. Ordinary code decodes
+    /// data or runs code, but has no reason to do both in one expression.
+    static let decodeAndRunCalls: [String] = {
+        let runners = ["eval(", "Function("]
+        let decoders = ["atob(", "Buffer.from(", "String.fromCharCode(", "unescape(", "decodeURIComponent("]
+        return runners.flatMap { run in decoders.map { run + $0 } }
+    }()
+
     public let markers: [Marker]
+    /// Finds the markers first, then the decode-and-run calls.
     private let matcher: ByteMatcher
 
     public init(markers: [Marker]) {
         self.markers = markers
-        matcher = ByteMatcher(strings: markers.map(\.text))
+        matcher = ByteMatcher(strings: markers.map(\.text) + ContentScanner.decodeAndRunCalls)
     }
 
     public func scan(_ data: Data, checks: Checks = .all) -> Set<ContentHit> {
@@ -58,20 +75,46 @@ public struct ContentScanner: Sendable {
         let wantMarkers = checks.contains(.markers) && !markers.isEmpty
         let wantPadding = checks.contains(.padding)
         let wantUnicode = checks.contains(.unicode)
+        let wantObfuscation = checks.contains(.obfuscation)
 
         var state = ByteMatcher.start
         var spaces = 0
         var invisibleRun = 0
         var continuation = 0
+        // Progress through "_0x" plus hex digits: 1 "_", 2 "_0", 3 "_0x", then one per digit.
+        var nameProgress = 0
+        var scrambledNames = 0
         let count = bytes.count
         var index = 0
 
         while index < count {
             let byte = bytes[index]
 
-            if wantMarkers, let ended = matcher.advance(&state, byte) {
-                for marker in ended {
-                    hits.insert(.marker(campaign: markers[marker].campaign, text: markers[marker].text))
+            if wantMarkers || wantObfuscation, let ended = matcher.advance(&state, byte) {
+                for pattern in ended {
+                    if pattern >= markers.count {
+                        if wantObfuscation { hits.insert(.decodeAndRun) }
+                    } else if wantMarkers {
+                        hits.insert(.marker(campaign: markers[pattern].campaign, text: markers[pattern].text))
+                    }
+                }
+            }
+
+            if wantObfuscation {
+                if nameProgress >= 3, ContentScanner.isHexDigit(byte) {
+                    nameProgress += 1
+                    if nameProgress == 7 {
+                        scrambledNames += 1
+                        if scrambledNames == ContentScanner.obfuscatedNameThreshold {
+                            hits.insert(.obfuscatedNames)
+                        }
+                    }
+                } else if nameProgress == 2, byte == 0x78 {
+                    nameProgress = 3
+                } else if nameProgress == 1, byte == 0x30 {
+                    nameProgress = 2
+                } else {
+                    nameProgress = byte == 0x5F ? 1 : 0
                 }
             }
 
@@ -115,5 +158,9 @@ public struct ContentScanner: Sendable {
             index += 1
         }
         return hits
+    }
+
+    private static func isHexDigit(_ byte: UInt8) -> Bool {
+        (0x30...0x39).contains(byte) || (0x61...0x66).contains(byte) || (0x41...0x46).contains(byte)
     }
 }
