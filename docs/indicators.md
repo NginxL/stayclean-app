@@ -64,7 +64,9 @@ Every match is reported as an infection, so an indicator must not appear in clea
   repository description. Avoid anything a normal library would contain.
 - Take indicators from a write-up that shows the payload, and note it in `references`.
 - Do not add a file name that ordinary packages also use (`index.js`, `telemetry.js`).
-- Test a new file on a machine with real projects before relying on it:
+- Prove that every entry is recognised: `stayclean selftest --indicators new.json` plants a
+  sample of each string, file name, folder and package version and reports any that is missed.
+- Then test for false alarms on a machine with real projects before relying on the file:
   `stayclean --indicators new.json` and `stayclean repo <folder> --indicators new.json`.
 
 ## What does not need an indicator
@@ -73,6 +75,9 @@ Some tricks are found by how they hide, not by what they contain:
 
 - code pushed off-screen by 300 or more spaces on one line;
 - long runs of invisible Unicode characters;
+- text that is decoded and run in one step, and files full of machine-scrambled names;
+- `.pth` files that decode or download code when Python starts;
+- a redirected package registry, a system proxy, added trusted certificates;
 - startup items, shell profiles, git settings and agent settings that run downloaded code.
 
 ## Adding a built-in campaign

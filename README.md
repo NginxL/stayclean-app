@@ -52,6 +52,38 @@ The app and the `stayclean` tool also check:
 - **Inside a repository's `.git` folder**: active hooks and settings that run programs. These
   are not part of any commit, so a copied or unpacked repository can carry them unnoticed.
 - **Cron jobs**, library injection in launch items, and switched-off automatic security updates.
+- **Known compromised releases**: every version pinned in an npm, yarn, pnpm or bun lock file,
+  and every installed package, is compared with the releases attackers published in the listed
+  campaigns (for example `chalk@5.6.1` and `nx@21.5.0`).
+- **Obfuscated code**: text that is decoded and run in one step (`eval` of a base64 string), and
+  files full of machine-scrambled names, in repositories, global packages and editor extensions.
+- **Python startup**: `.pth` files whose import line decodes or downloads code. Python runs them
+  on every start, before any script.
+- **Network redirection**: a package registry or GitHub redirected in the hosts file, a system
+  proxy or proxy script, certificates added as trusted, configuration profiles, and npm or git
+  told to skip certificate checks.
+- **Injected environment**: shell startup files or a login session that load code into every
+  Node program (`NODE_OPTIONS=--require`), inject a library, or replace `sudo` with an alias.
+- **CI workflows** that read every repository secret at once, pipe a download into a shell or
+  run on a self-hosted runner, and a Mac that is itself registered as a build runner.
+
+## Does it really detect them?
+
+Run the detection test. It plants a harmless sample of **every** indicator of every campaign
+and of every trick above in a temporary folder, scans that folder with the real checks, and
+lists each sample as recognised or missed. Clean samples are scanned too and must raise no alarm.
+
+```bash
+stayclean selftest           # or the Test Detection button in the app
+```
+
+Campaigns added in `~/.stayclean/indicators.d/` are tested the same way, so a new indicator
+file can be proven to work before it is relied on. The same test runs with the unit tests and
+in CI.
+
+No scanner can promise that a machine is clean. This one finds the campaigns and tricks it
+knows; a new attack that uses none of them is not found until its indicators are added. A clean
+result means "none of the known signs", not "nothing can be wrong".
 
 Results are one of **`clean`**, **`warnings`** (worth a look, often settings) or **`INFECTED`**.
 In a terminal the result is shown as a big colored banner (green, yellow or red). Reports, logs and
@@ -71,6 +103,7 @@ open build/StayClean.app
 - **Scan a Repository…**, or drop a folder on the window, scans a repository before you install,
   build or open it.
 - **Save Report** writes the result as a Markdown file. **Campaigns** lists what the scanner knows.
+- **Test Detection** plants a sample of everything the scanner looks for and shows that each is found.
 - Right-click a finding to show the file in Finder or copy the line.
 
 The app is read-only: it never runs, changes or uploads what it scans, and it makes no network
@@ -90,6 +123,7 @@ swift build -c release
 .build/release/stayclean                     # scan this Mac
 .build/release/stayclean repo path/to/repo   # scan a repository
 .build/release/stayclean indicators          # list known campaigns
+.build/release/stayclean selftest            # prove that every method recognises its sample
 ```
 
 Options: `--json`, `--markdown`, `--quiet`, `--report`, `--report-dir <folder>`,
