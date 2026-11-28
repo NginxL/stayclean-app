@@ -5,6 +5,7 @@ public struct MachineScanner: Sendable {
     public static let standardChecks: [Check] = [
         NodeInstallsCheck(),
         PackageCachesCheck(),
+        PythonStartupCheck(),
         ElectronAppsCheck(),
         StagingFoldersCheck(),
         ProcessesCheck(),

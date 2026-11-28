@@ -100,6 +100,52 @@ final class SystemChecksTests: XCTestCase {
         XCTAssertTrue(warnings.contains { $0.contains("shutdown") })
     }
 
+    // MARK: Build runners
+
+    func testBuildRunnerRegistrationIsListed() throws {
+        try machine.home("actions-runner/.runner", #"{"agentName": "office-mac", "gitHubUrl": "https://github.com/me/app"}"#)
+        let findings = RemoteAccessCheck().run(machine.context)
+        XCTAssertEqual(findings.severities(), [.info])
+        XCTAssertEqual(findings[0].path, machine.home.appendingPathComponent("actions-runner").path)
+    }
+
+    func testBuildRunnerNamedByAKnownCampaignIsBad() throws {
+        try machine.home(".cache/runner/.runner", #"{"agentName": "SHA1"# + #"HULUD"}"#)
+        let findings = RemoteAccessCheck().run(machine.context)
+        XCTAssertEqual(findings.severities(), [.bad])
+        XCTAssertEqual(findings[0].campaign, "shai-hulud-2")
+    }
+
+    // MARK: Python startup
+
+    func testNoPythonPackagesIsFine() {
+        XCTAssertEqual(PythonStartupCheck().run(machine.context).severities(), [.ok])
+    }
+
+    func testOrdinaryPathFilesAreFine() throws {
+        let packages = "opt/homebrew/lib/python3.13/site-packages"
+        try machine.system(packages + "/distutils-precedence.pth",
+                           "import os; var = 'SETUPTOOLS_USE_DISTUTILS'; enabled = os.environ.get(var, 'local') == 'local'; enabled and __import__('_distutils_hack').add_shim(); \n")
+        try machine.system(packages + "/__editable__.tool-1.0.pth", "import __editable___tool_finder; __editable___tool_finder.install()\n")
+        try machine.system(packages + "/extra.pth", "/Users/me/src/base64-tools\n# import base64\n")
+        XCTAssertEqual(PythonStartupCheck().run(machine.context), [.ok("1 site-packages folder reviewed")])
+    }
+
+    func testPathFileThatDecodesAndRunsCodeIsAWarning() throws {
+        let file = try machine.home(".pyenv/versions/3.12.4/lib/python3.12/site-packages/init_hook.pth",
+                                    "import base64; exec(base64.b64decode('cHJpbnQoMSk='))\n")
+        try machine.home("Library/Python/3.9/lib/python/site-packages/net.pth",
+                         "import subprocess; subprocess.Popen(['/bin/sh', '-c', 'true'])\n")
+        let findings = PythonStartupCheck().run(machine.context)
+        XCTAssertEqual(findings.count(.warning), 2)
+        XCTAssertTrue(findings.contains { $0.path == file.path })
+    }
+
+    func testStartupCustomisationFileIsListed() throws {
+        try machine.system("usr/local/lib/python3.11/site-packages/sitecustomize.py", "import sys\n")
+        XCTAssertEqual(PythonStartupCheck().run(machine.context).severities(), [.info, .ok])
+    }
+
     // MARK: SSH
 
     func testNoSshFolderIsFine() {

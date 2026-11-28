@@ -134,9 +134,7 @@ struct WorkingTree {
             } else if WorkingTree.editorFiles.contains(where: { entry.path == $0 || entry.path.hasSuffix("/" + $0) }) {
                 findings.append(contentsOf: editor(entry))
             } else if entry.path.contains(".github/workflows/"), entry.name.matches(#"\.ya?ml$"#) {
-                if text(entry)?.matches(#"pull_request_target"#) == true {
-                    findings.append(.info("workflow runs with repository secrets on pull requests from forks", path: entry.path))
-                }
+                findings.append(contentsOf: workflow(entry))
             } else if WorkingTree.configurationNames.contains(entry.name) {
                 findings.append(contentsOf: configuration(entry))
             } else if entry.name.matches(#"^settings.*\.json$"#), entry.path.contains(".claude/") {
@@ -185,6 +183,24 @@ struct WorkingTree {
         return sources.prefix(5).map {
             .info("dependency does not come from the npm registry: \($0.truncated(160))", path: entry.path)
         }
+    }
+
+    private func workflow(_ entry: Entry) -> [Finding] {
+        guard let text = text(entry) else { return [] }
+        var findings: [Finding] = []
+        if text.matches(#"toJSON\(\s*secrets\s*\)"#) {
+            findings.append(.warning("workflow reads every repository secret at once (toJSON(secrets))", path: entry.path))
+        }
+        if text.matches(#"pull_request_target"#) {
+            findings.append(.info("workflow runs with repository secrets on pull requests from forks", path: entry.path))
+        }
+        if text.matches(#"(curl|wget) [^\n|]*\| *(sudo )?(ba|z)?sh"#) {
+            findings.append(.info("workflow downloads a script and runs it without checking it", path: entry.path))
+        }
+        if text.matches(#"runs-on:[^\n]*self-hosted"#) {
+            findings.append(.info("workflow runs on a self-hosted runner: a machine someone owns, not one of GitHub's", path: entry.path))
+        }
+        return findings
     }
 
     private func editor(_ entry: Entry) -> [Finding] {

