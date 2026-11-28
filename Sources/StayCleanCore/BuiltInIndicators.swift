@@ -84,10 +84,17 @@ extension IndicatorSet {
             summary: "Widely used npm packages (chalk, debug and others) were republished from "
                 + "a phished maintainer account with code that rewrites cryptocurrency "
                 + "addresses in web pages.",
-            references: ["Aikido and Socket write-ups of the chalk/debug compromise, September 2025"],
+            references: [
+                "Aikido and Socket write-ups of the chalk/debug compromise, September 2025",
+                "Wiz Research list of affected versions, September 2025"
+            ],
             strings: [
                 split("checkethereum", "w"),
                 split("_0x11", "2fa8")
+            ],
+            packages: [
+                "debug@4.4.2", "chalk@5.6.1", "ansi-styles@6.2.2", "ansi-regex@6.2.1",
+                "strip-ansi@7.1.1", "supports-color@10.2.1"
             ]
         ),
         Campaign(
@@ -97,8 +104,15 @@ extension IndicatorSet {
             summary: "Malicious Nx releases ran a postinstall script that used local AI "
                 + "command-line tools to hunt for secrets and uploaded them to public "
                 + "repositories on the victim's own GitHub account.",
-            references: ["Nx security advisory and Wiz Research write-up, August 2025"],
-            strings: [split("s1ngularity", "-repository")]
+            references: ["Nx security advisory GHSA-cxm3-wv7p-598c and Wiz Research write-up, August 2025"],
+            strings: [split("s1ngularity", "-repository")],
+            packages: [
+                "nx@20.9.0", "nx@20.10.0", "nx@20.11.0", "nx@20.12.0",
+                "nx@21.5.0", "nx@21.6.0", "nx@21.7.0", "nx@21.8.0",
+                "@nx/devkit@20.9.0", "@nx/devkit@21.5.0", "@nx/js@20.9.0", "@nx/js@21.5.0",
+                "@nx/workspace@20.9.0", "@nx/workspace@21.5.0", "@nx/node@20.9.0", "@nx/node@21.5.0",
+                "@nx/eslint@21.5.0", "@nx/key@3.2.0", "@nx/enterprise-cloud@3.2.0"
+            ]
         )
     ])
 }

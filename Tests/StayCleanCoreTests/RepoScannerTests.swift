@@ -75,8 +75,8 @@ final class RepoScannerTests: XCTestCase {
         let report = try repo.scan()
         XCTAssertEqual(report.verdict, .clean)
         XCTAssertEqual(report.kind, .repository)
-        XCTAssertEqual(report.sections.map(\.id), ["history", "working-tree", "runs-code", "git-settings"])
-        XCTAssertEqual(report.findings.severities(), [.ok, .ok, .ok, .ok])
+        XCTAssertEqual(report.sections.map(\.id), ["history", "working-tree", "dependencies", "runs-code", "git-settings"])
+        XCTAssertEqual(report.findings.severities(), [.ok, .ok, .ok, .ok, .ok])
     }
 
     func testPaddedBuildConfigInHeadIsFoundInHistoryAndWorkingTree() throws {
@@ -268,6 +268,49 @@ final class RepoScannerTests: XCTestCase {
         // The scan itself must not have triggered either of them.
         XCTAssertFalse(FileManager.default.fileExists(atPath: repo.root.appendingPathComponent("hook-ran").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: repo.root.appendingPathComponent("monitor-ran").path))
+    }
+
+    // MARK: Known compromised packages
+
+    func testCompromisedVersionInLockFileIsBad() throws {
+        let repo = try Repo()
+        try repo.write("package-lock.json", """
+        {"lockfileVersion": 3, "packages": {
+          "node_modules/chalk": {"version": "5.6.1"},
+          "node_modules/debug": {"version": "4.4.3"}
+        }}
+        """)
+        try repo.commit()
+
+        let report = try repo.scan()
+        let findings = report.section("dependencies")
+        XCTAssertEqual(findings.severities(), [.bad])
+        XCTAssertEqual(findings[0].campaign, "npm-wallet-clipper")
+        XCTAssertEqual(findings[0].path, "package-lock.json")
+        XCTAssertTrue(findings[0].message.hasPrefix("chalk@5.6.1 is a release published by attackers"))
+        XCTAssertEqual(report.verdict, .infected)
+    }
+
+    func testCompromisedVersionInstalledInNodeModulesIsBad() throws {
+        let repo = try Repo()
+        try repo.write(".gitignore", "node_modules\n")
+        try repo.write("node_modules/nx/package.json", #"{"name": "nx", "version": "21.5.0"}"#)
+        try repo.write("node_modules/ms/package.json", #"{"name": "ms", "version": "2.1.3"}"#)
+        try repo.commit()
+
+        let findings = try repo.scan().section("dependencies")
+        XCTAssertEqual(findings.severities(), [.bad])
+        XCTAssertEqual(findings[0].campaign, "s1ngularity")
+        XCTAssertEqual(findings[0].path, "node_modules/nx/package.json")
+    }
+
+    func testCleanLockFileCountsWhatWasChecked() throws {
+        let repo = try Repo()
+        try repo.write("yarn.lock", "chalk@^5.0.0:\n  version \"5.3.0\"\n\nms@^2.1.0:\n  version \"2.1.3\"\n")
+        try repo.commit()
+        XCTAssertEqual(try repo.scan().section("dependencies"), [
+            .ok("2 package versions checked, none is a known compromised release")
+        ])
     }
 
     func testEachFileVersionIsReadOnceAcrossManyRefs() throws {

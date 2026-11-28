@@ -38,9 +38,7 @@ let indicators = loaded.indicators
 
 if options.command == .indicators {
     for campaign in indicators.campaigns {
-        let count = campaign.strings.count + campaign.fileNames.count
-            + campaign.homePaths.count + campaign.processPatterns.count
-        print("\(campaign.id)  \(campaign.firstSeen)  \(campaign.name)  (\(count) indicators)")
+        print("\(campaign.id)  \(campaign.firstSeen)  \(campaign.name)  (\(campaign.indicatorCount) indicators)")
     }
     exit(0)
 }

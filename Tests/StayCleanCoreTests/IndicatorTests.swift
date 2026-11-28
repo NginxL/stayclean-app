@@ -33,9 +33,7 @@ final class IndicatorTests: XCTestCase {
             XCTAssertFalse(campaign.summary.isEmpty, campaign.id)
             XCTAssertFalse(campaign.references.isEmpty, campaign.id)
             XCTAssertNotNil(campaign.firstSeen.range(of: #"^\d{4}-\d{2}$"#, options: .regularExpression), campaign.id)
-            let indicators = campaign.strings.count + campaign.fileNames.count
-                + campaign.homePaths.count + campaign.processPatterns.count
-            XCTAssertGreaterThan(indicators, 0, campaign.id)
+            XCTAssertGreaterThan(campaign.indicatorCount, 0, campaign.id)
         }
     }
 
@@ -96,6 +94,20 @@ final class IndicatorTests: XCTestCase {
         XCTAssertThrowsError(try name.validate())
         let pattern = IndicatorSet(campaigns: [Campaign(id: "a", name: "A", firstSeen: "", summary: "", processPatterns: ["("])])
         XCTAssertThrowsError(try pattern.validate())
+    }
+
+    func testRejectsPackagesWithoutAnExactVersion() {
+        for package in ["left-pad", "left-pad@^1.3.0", "left-pad@latest", "@scope/@1.0.0", "a b@1.0.0"] {
+            let set = IndicatorSet(campaigns: [Campaign(id: "a", name: "A", firstSeen: "", summary: "", packages: [package])])
+            XCTAssertThrowsError(try set.validate(), package) { error in
+                XCTAssertEqual(error as? IndicatorError, .invalidPackage(campaign: "a", value: package))
+            }
+        }
+        let exact = IndicatorSet(campaigns: [Campaign(
+            id: "a", name: "A", firstSeen: "", summary: "", packages: ["left-pad@1.3.0", "@scope/tool@2.0.0-beta.1"]
+        )])
+        XCTAssertNoThrow(try exact.validate())
+        XCTAssertEqual(exact.packages, ["left-pad@1.3.0": "a", "@scope/tool@2.0.0-beta.1": "a"])
     }
 
     // MARK: Loading and merging
