@@ -15,6 +15,7 @@ public struct CommandLineOptions: Equatable, Sendable {
         case machine
         case repository(String)
         case indicators
+        case selfTest
         case version
         case help
     }
@@ -37,6 +38,8 @@ public struct CommandLineOptions: Equatable, Sendable {
       stayclean [scan] [options]        scan this Mac
       stayclean repo <folder> [options] scan a git repository before installing or opening it
       stayclean indicators              list the campaigns the scanner knows
+      stayclean selftest                plant a harmless sample of everything the scanner
+                                        looks for in a temporary folder and check each is found
 
     Options:
       --json                 print the report as JSON
@@ -48,6 +51,7 @@ public struct CommandLineOptions: Equatable, Sendable {
       --version, --help
 
     Exit codes: 0 clean, 1 infected or payload found, 2 warnings only, 64 usage error.
+    selftest exits with 0 when every sample was recognised and 1 when one was missed.
     """
 
     public init() {}
@@ -93,6 +97,9 @@ public struct CommandLineOptions: Equatable, Sendable {
         case "indicators":
             guard positional.count == 1 else { throw UsageError("unexpected argument \(positional[1])") }
             options.command = .indicators
+        case "selftest":
+            guard positional.count == 1 else { throw UsageError("unexpected argument \(positional[1])") }
+            options.command = .selfTest
         case let other?:
             throw UsageError("unknown command \(other)")
         }

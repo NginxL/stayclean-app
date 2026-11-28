@@ -24,6 +24,7 @@ remove them afterwards. They do not read or change anything outside it.
 swift run stayclean                      # scan this Mac
 swift run stayclean repo path/to/repo    # scan a git repository
 swift run stayclean indicators           # list the known campaigns
+swift run stayclean selftest             # plant a sample of everything and check each is found
 swift run stayclean --help
 ```
 
@@ -47,6 +48,15 @@ bash repo/scan-repo.sh path/to/repo      # macOS, Linux, Git Bash on Windows
 ```powershell
 powershell -ExecutionPolicy Bypass -File windows\stayclean-win.ps1
 ```
+
+## Check that detection works
+
+```bash
+swift run stayclean selftest
+```
+
+Every line must read `ok` and the last line `SELF-TEST passed`. The samples are written to a
+temporary folder and deleted when the test ends; nothing is planted on the machine itself.
 
 ## Check the repository with itself
 

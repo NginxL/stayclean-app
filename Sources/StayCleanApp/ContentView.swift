@@ -29,11 +29,20 @@ struct ContentView: View {
                 model.scanMachine()
             } else if let folder = LaunchArguments.value("--repo") {
                 model.scanRepository(URL(fileURLWithPath: (folder as NSString).expandingTildeInPath))
+            } else if LaunchArguments.has("--selftest") {
+                model.testDetection()
             }
         }
         #if DEBUG
         .onChange(of: model.report) { _, report in
             guard report != nil, let path = Snapshot.path else { return }
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                Snapshot.saveAndQuit(to: path)
+            }
+        }
+        .onChange(of: model.selfTest) { _, result in
+            guard result != nil, let path = Snapshot.path else { return }
             Task {
                 try? await Task.sleep(for: .seconds(1))
                 Snapshot.saveAndQuit(to: path)
@@ -53,6 +62,13 @@ struct ContentView: View {
                 }
 
                 Button {
+                    model.testDetection()
+                } label: {
+                    Label("Test Detection", systemImage: "checkmark.shield")
+                }
+                .help("Plant a harmless sample of everything StayClean looks for and check each one is found")
+
+                Button {
                     model.saveReport()
                 } label: {
                     Label("Save Report", systemImage: "square.and.arrow.down")
@@ -60,6 +76,9 @@ struct ContentView: View {
                 .help("Save this result as a Markdown file")
                 .disabled(model.report == nil)
             }
+        }
+        .sheet(isPresented: $model.showsSelfTest) {
+            SelfTestView(report: model.selfTest) { model.showsSelfTest = false }
         }
         .alert(
             "StayClean",
@@ -115,9 +134,9 @@ private struct WelcomeView: View {
         ("shippingbox", "Installed JavaScript",
          "The npm command, global packages, the npx cache, editor extensions and Electron apps."),
         ("arrow.triangle.2.circlepath", "What starts by itself",
-         "Launch agents, cron jobs, shell startup files, running processes and hidden staging folders."),
+         "Launch agents, cron jobs, shell and Python startup files, running processes and hidden staging folders."),
         ("gearshape.2", "Settings that redirect installs",
-         "npm, pip and git settings, SSH access and the helper programs of AI coding agents."),
+         "npm, pip and git settings, the hosts file, proxies and trusted certificates, SSH access and AI agent helpers."),
         ("folder", "A repository, before you open it",
          "Every branch, tag and stash, plus everything that would run on install. Drop a folder here.")
     ]

@@ -43,6 +43,14 @@ if options.command == .indicators {
     exit(0)
 }
 
+let terminal = isatty(STDOUT_FILENO) == 1 && ProcessInfo.processInfo.environment["NO_COLOR"] == nil
+
+if options.command == .selfTest {
+    let result = SelfTest(indicators: indicators).run()
+    print(result.text(color: terminal), terminator: "")
+    exit(result.passed ? 0 : 1)
+}
+
 let report: ScanReport
 switch options.command {
 case .repository(let folder):
@@ -55,7 +63,6 @@ default:
     report = MachineScanner(context: .live(indicators: indicators)).run()
 }
 
-let terminal = isatty(STDOUT_FILENO) == 1 && ProcessInfo.processInfo.environment["NO_COLOR"] == nil
 let formatter = ReportFormatter(quiet: options.quiet, color: terminal && options.format == .text)
 print(formatter.string(report, as: options.format), terminator: "")
 

@@ -32,6 +32,11 @@ final class CommandLineOptionsTests: XCTestCase {
         assertUsageError("repo", "a", "b", contains: "exactly one folder")
     }
 
+    func testSelfTestCommandTakesNoArguments() throws {
+        XCTAssertEqual(try parse("selftest").command, .selfTest)
+        assertUsageError("selftest", "extra", contains: "unexpected argument extra")
+    }
+
     func testOutputOptions() throws {
         XCTAssertEqual(try parse("--json").format, .json)
         XCTAssertEqual(try parse("--markdown").format, .markdown)
