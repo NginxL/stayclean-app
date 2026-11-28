@@ -32,6 +32,19 @@ public struct DeveloperSettingsCheck: Check {
             findings.append(key == "registry" ? .warning(message, path: file.path) : .info(message, path: file.path))
         }
 
+        for (key, value) in settings {
+            switch key {
+            case "strict-ssl" where value == "false":
+                findings.append(.warning("npm does not check the registry's certificate (strict-ssl=false)", path: file.path))
+            case "proxy", "https-proxy":
+                findings.append(.warning("npm sends installs through the proxy \(value.truncated(120))", path: file.path))
+            case "cafile", "ca":
+                findings.append(.info("npm trusts an extra certificate authority (\(key))", path: file.path))
+            default:
+                break
+            }
+        }
+
         if settings.contains(where: { $0.key == "ignore-scripts" && $0.value == "true" }) {
             findings.append(.ok("npm ignore-scripts=true"))
         } else if !NodeInstallsCheck.folders(context).isEmpty {
@@ -100,6 +113,10 @@ public struct DeveloperSettingsCheck: Check {
                 default:
                     break
                 }
+            } else if section.hasPrefix("[http") && key == "sslverify" && value.lowercased() == "false" {
+                message = "git does not check server certificates (http.sslVerify=false)"
+            } else if section.hasPrefix("[http") && key == "proxy" && !value.isEmpty {
+                message = "git connects through the proxy \(value.truncated(120))"
             } else if section.hasPrefix("[url") && key == "insteadof" {
                 message = "git rewrites \(value.truncated(80)) to \(section.truncated(120))"
             } else if section.hasPrefix("[credential") && key == "helper" && value.hasPrefix("store") {

@@ -53,6 +53,18 @@ final class SettingsChecksTests: XCTestCase {
         XCTAssertEqual(warnings.count, 2)
     }
 
+    func testNpmSettingsThatWeakenTheConnectionAreReported() throws {
+        try machine.home(".npmrc", """
+        ignore-scripts=true
+        strict-ssl=false
+        https-proxy=http://203.0.113.9:8080
+        cafile=/Users/me/corp.pem
+        """)
+        let findings = DeveloperSettingsCheck().run(machine.context)
+        XCTAssertEqual(findings.count(.warning), 2)
+        XCTAssertEqual(findings.count(.info), 1)
+    }
+
     // MARK: git
 
     func testOrdinaryGitConfigIsFine() throws {
@@ -87,6 +99,18 @@ final class SettingsChecksTests: XCTestCase {
         XCTAssertEqual(warnings.count, 6)
         XCTAssertTrue(warnings.contains { $0.contains("hooks from /Users/me/.hooks") })
         XCTAssertTrue(warnings.contains { $0.contains("plain text") })
+    }
+
+    func testGitWithoutCertificateChecksOrThroughAProxyIsAWarning() throws {
+        try machine.home(".gitconfig", """
+        [http]
+            sslVerify = false
+        [http "https://github.com"]
+            proxy = socks5://203.0.113.9:1080
+        """)
+        let warnings = DeveloperSettingsCheck().run(machine.context).messages(.warning)
+        XCTAssertEqual(warnings.count, 2)
+        XCTAssertTrue(warnings.contains { $0.contains("sslVerify") })
     }
 
     // MARK: AI agents
