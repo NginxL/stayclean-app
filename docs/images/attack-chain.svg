@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="The five stages of a supply-chain attack on a developer, and what StayClean checks at each stage">
+  <rect width="1280" height="640" rx="24" fill="#0e1621"/>
+  <rect x="0.5" y="0.5" width="1279" height="639" rx="23.5" fill="none" stroke="#243142"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="48" y="62" font-size="28" font-weight="700" fill="#f0f4f8">How a backdoor reaches a developer, and where StayClean looks</text>
+    <text x="48" y="92" font-size="16" fill="#8b98a5">Top row: what the attacker does. Bottom row: the check that catches it.</text>
+
+    <!-- column template: x = 48 + n*240, width 224 -->
+    <g font-size="13" font-weight="700" letter-spacing="1.2">
+      <text x="48" y="136" fill="#ff8a84">1  GET IN</text>
+      <text x="288" y="136" fill="#ff8a84">2  RUN</text>
+      <text x="528" y="136" fill="#ff8a84">3  HIDE</text>
+      <text x="768" y="136" fill="#ff8a84">4  STAY</text>
+      <text x="1008" y="136" fill="#ff8a84">5  STEAL</text>
+    </g>
+
+    <!-- attacker cards -->
+    <g fill="#1b1416" stroke="#6e2f2c">
+      <rect x="48" y="150" width="224" height="170" rx="14"/>
+      <rect x="288" y="150" width="224" height="170" rx="14"/>
+      <rect x="528" y="150" width="224" height="170" rx="14"/>
+      <rect x="768" y="150" width="224" height="170" rx="14"/>
+      <rect x="1008" y="150" width="224" height="170" rx="14"/>
+    </g>
+    <g font-size="15" fill="#e8d9d8">
+      <text x="64" y="182">A hijacked package</text>
+      <text x="64" y="200">release</text>
+      <text x="64" y="230">A “test task” repository</text>
+      <text x="64" y="248">from a fake recruiter</text>
+      <text x="64" y="278">A poisoned editor</text>
+      <text x="64" y="296">extension</text>
+
+      <text x="304" y="182">Install scripts</text>
+      <text x="304" y="212">Editor tasks that start</text>
+      <text x="304" y="230">when a folder opens</text>
+      <text x="304" y="260">Git hooks and settings</text>
+      <text x="304" y="290">AI-agent hooks and</text>
+      <text x="304" y="308">pre-approved commands</text>
+
+      <text x="544" y="182">Code behind hundreds</text>
+      <text x="544" y="200">of spaces</text>
+      <text x="544" y="230">Invisible characters</text>
+      <text x="544" y="260">Decode-and-run,</text>
+      <text x="544" y="278">scrambled names</text>
+      <text x="544" y="308">Old branches and tags</text>
+
+      <text x="784" y="182">A modified npm command</text>
+      <text x="784" y="212">Hidden folders in home</text>
+      <text x="784" y="242">Login items, cron,</text>
+      <text x="784" y="260">shell startup files</text>
+      <text x="784" y="290">Python start-up files,</text>
+      <text x="784" y="308">SSH keys</text>
+
+      <text x="1024" y="182">Tokens for GitHub,</text>
+      <text x="1024" y="200">npm and the cloud</text>
+      <text x="1024" y="230">Crypto wallets</text>
+      <text x="1024" y="260">Every CI secret at once</text>
+      <text x="1024" y="290">Traffic, through a proxy</text>
+      <text x="1024" y="308">or a fake certificate</text>
+    </g>
+
+    <!-- arrows between stages -->
+    <g stroke="#6e2f2c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M274 235 h10 m-5 -5 l5 5 l-5 5"/>
+      <path d="M514 235 h10 m-5 -5 l5 5 l-5 5"/>
+      <path d="M754 235 h10 m-5 -5 l5 5 l-5 5"/>
+      <path d="M994 235 h10 m-5 -5 l5 5 l-5 5"/>
+    </g>
+
+    <!-- connectors down -->
+    <g stroke="#2f6b46" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round">
+      <line x1="160" y1="326" x2="160" y2="368"/>
+      <line x1="400" y1="326" x2="400" y2="368"/>
+      <line x1="640" y1="326" x2="640" y2="368"/>
+      <line x1="880" y1="326" x2="880" y2="368"/>
+      <line x1="1120" y1="326" x2="1120" y2="368"/>
+    </g>
+
+    <text x="48" y="362" font-size="13" font-weight="700" letter-spacing="1.2" fill="#6ee79a">STAYCLEAN</text>
+
+    <!-- defence cards -->
+    <g fill="#10201a" stroke="#2f6b46">
+      <rect x="48" y="374" width="224" height="196" rx="14"/>
+      <rect x="288" y="374" width="224" height="196" rx="14"/>
+      <rect x="528" y="374" width="224" height="196" rx="14"/>
+      <rect x="768" y="374" width="224" height="196" rx="14"/>
+      <rect x="1008" y="374" width="224" height="196" rx="14"/>
+    </g>
+    <g font-size="15" fill="#d6eadd">
+      <text x="64" y="406">Lock files compared with</text>
+      <text x="64" y="424">releases published by</text>
+      <text x="64" y="442">attackers</text>
+      <text x="64" y="472">Repository scanned before</text>
+      <text x="64" y="490">install, build or open</text>
+      <text x="64" y="520">Extensions and global</text>
+      <text x="64" y="538">packages searched</text>
+
+      <text x="304" y="406">Everything that runs by</text>
+      <text x="304" y="424">itself is listed, so you</text>
+      <text x="304" y="442">read it first</text>
+      <text x="304" y="472">Hooks inside .git, which</text>
+      <text x="304" y="490">no commit shows</text>
+      <text x="304" y="520">Agent and MCP settings</text>
+
+      <text x="544" y="406">Padding, invisible text</text>
+      <text x="544" y="424">and obfuscation found by</text>
+      <text x="544" y="442">shape, not by name</text>
+      <text x="544" y="472">Every branch, tag and</text>
+      <text x="544" y="490">the stash is read</text>
+      <text x="544" y="520">Known campaign markers</text>
+
+      <text x="784" y="406">npm command checked</text>
+      <text x="784" y="424">against its normal size</text>
+      <text x="784" y="454">Staging folders, start-up</text>
+      <text x="784" y="472">items, cron and session</text>
+      <text x="784" y="490">variables</text>
+      <text x="784" y="520">.pth files, SSH keys and</text>
+      <text x="784" y="538">login scripts</text>
+
+      <text x="1024" y="406">Workflows that read all</text>
+      <text x="1024" y="424">secrets are flagged</text>
+      <text x="1024" y="454">Hosts file, proxies,</text>
+      <text x="1024" y="472">added certificates and</text>
+      <text x="1024" y="490">profiles</text>
+      <text x="1024" y="520">Plain-text credentials</text>
+      <text x="1024" y="538">in git settings</text>
+    </g>
+
+    <text x="48" y="606" font-size="15" fill="#8b98a5">StayClean only reads. It never runs node, npm or anything from what it scans, and it works offline.</text>
+  </g>
+</svg>

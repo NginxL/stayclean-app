@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="StayClean: find supply-chain backdoors before they run">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e1621"/>
+      <stop offset="1" stop-color="#0f211a"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g transform="translate(90 96) scale(1.25)">
+    <path d="M52 0 L104 20 V62 C104 96 82 120 52 132 C22 120 0 96 0 62 V20 Z" fill="url(#shield)"/>
+    <path d="M30 66 L46 82 L76 48" fill="none" stroke="#06240f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="254" y="176" font-size="88" font-weight="700" fill="#f0f4f8" letter-spacing="-2">StayClean</text>
+    <text x="258" y="232" font-size="30" fill="#a9b6c4">Find supply-chain backdoors before they run.</text>
+    <rect x="90" y="318" width="1020" height="96" rx="16" fill="#1a1212" stroke="#7f2f2b"/>
+    <text x="118" y="360" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" fill="#6b7b8d">module.exports = {};</text>
+    <line x1="400" y1="353" x2="760" y2="353" stroke="#5b6b7d" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+    <text x="780" y="360" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" fill="#ff6b63">global.x = require(…)</text>
+    <text x="118" y="394" font-size="19" fill="#c98b87">The backdoor that started this: code pushed off the screen by hundreds of spaces.</text>
+    <text x="90" y="490" font-size="26" fill="#dbe4ee">Free and open source for macOS. Windows app next.</text>
+    <text x="90" y="540" font-size="22" fill="#7d8b9a">Read-only  ·  Works offline  ·  No dependencies  ·  github.com/SoroushOsivand/stayclean</text>
+  </g>
+</svg>
