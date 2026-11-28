@@ -23,6 +23,6 @@
     <text x="780" y="360" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" fill="#ff6b63">global.x = require(…)</text>
     <text x="118" y="394" font-size="19" fill="#c98b87">The backdoor that started this: code pushed off the screen by hundreds of spaces.</text>
     <text x="90" y="490" font-size="26" fill="#dbe4ee">Free and open source for macOS. Windows app next.</text>
-    <text x="90" y="540" font-size="22" fill="#7d8b9a">Read-only  ·  Works offline  ·  No dependencies  ·  github.com/SoroushOsivand/stayclean</text>
+    <text x="90" y="540" font-size="22" fill="#7d8b9a">Read-only  ·  Works offline  ·  No dependencies  ·  github.com/SoroushOsivand/stayclean-app</text>
   </g>
 </svg>

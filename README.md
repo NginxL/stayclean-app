@@ -17,7 +17,7 @@ on a machine or a repository you do not trust yet.
 |---|---|
 | **StayClean.app** | A macOS app with one window: press *Scan This Mac*, or drop a repository folder on it. |
 | **`stayclean`** | A command-line tool with the same engine, with text, Markdown and JSON output. |
-| **Shell scanners** | `mac/`, `windows/` and `repo/`: no build step, nothing to install. |
+| **Shell scanners** | Scripts for macOS, Windows and git repositories: no build step, nothing to install. They are their own project, [SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean). |
 
 > Built after a real backdoor lived for weeks on a developer's Mac, hid inside the global npm and
 > VS Code, and **survived a full wipe** because the machine was restored from infected sources.
@@ -29,25 +29,29 @@ on a machine or a repository you do not trust yet.
 
 ## Quick start
 
+Build the app (macOS 14 or later, Xcode command-line tools):
+
+```bash
+git clone https://github.com/SoroushOsivand/stayclean-app.git ~/stayclean-app
+```
+
+```bash
+cd ~/stayclean-app && scripts/make-app.sh && open build/StayClean.app
+```
+
+Or scan right now with the [shell scanners](https://github.com/SoroushOsivand/stayclean), with
+nothing to build:
+
 ```bash
 git clone https://github.com/SoroushOsivand/stayclean.git ~/stayclean
-cd ~/stayclean
-```
-
-Scan right now, with nothing to build:
-
-```bash
-bash mac/stayclean-mac.sh
 ```
 
 ```bash
-bash repo/scan-repo.sh path/to/repo
+bash ~/stayclean/mac/stayclean-mac.sh
 ```
 
-Or build the app (macOS 14 or later, Xcode command-line tools):
-
 ```bash
-scripts/make-app.sh && open build/StayClean.app
+bash ~/stayclean/repo/scan-repo.sh path/to/repo
 ```
 
 ## The attacks, and the answer to each
@@ -189,8 +193,15 @@ only, `64` usage error. The app bundle carries the same tool at
 
 ## The shell scanners
 
+The shell scanners are the first version of StayClean and a project of their own:
+**[SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean)**. They need no build
+and run on macOS, Windows and anywhere with bash. Use that repository for the scripts, the
+daily schedule, the GitHub Action and the agent skill described below; a copy is kept here in
+`mac/`, `windows/` and `repo/` so the app and the scripts are tested together.
+
 **macOS**
 ```bash
+git clone https://github.com/SoroushOsivand/stayclean.git ~/stayclean
 bash ~/stayclean/mac/stayclean-mac.sh
 ```
 
@@ -315,7 +326,8 @@ over it. See [run_instruction.md](run_instruction.md) for the full steps.
 
 ## History of this repository
 
-The shell scanners were written in September 2026, after the incident described above. The
+The shell scanners were written in September 2026, after the incident described above, and are
+published as [SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean). The
 Swift core, the command-line tool and the macOS app were added in November 2026. They were
 prepared with AI assistance.
 
