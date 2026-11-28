@@ -81,4 +81,31 @@ final class ContentScannerTests: XCTestCase {
         let empty = ContentScanner(markers: [])
         XCTAssertEqual(empty.scan(Data(("a" + spaces(300) + "b").utf8)), [.padding])
     }
+
+    // MARK: Obfuscation
+
+    func testFindsTextThatIsDecodedAndRun() {
+        XCTAssertEqual(scan("eval(" + "atob('Y29uc29sZS5sb2coMSk='))"), [.decodeAndRun])
+        XCTAssertEqual(scan("new Function(" + "Buffer.from(blob, 'base64').toString())()"), [.decodeAndRun])
+        XCTAssertEqual(scan("eval(" + "String.fromCharCode(97, 108, 101, 114, 116))"), [.decodeAndRun])
+    }
+
+    func testDecodingOrRunningAloneIsNotFlagged() {
+        XCTAssertEqual(scan("const text = atob(payload); const data = Buffer.from(text, 'utf8');"), [])
+        XCTAssertEqual(scan("const add = new Function('a', 'b', 'return a + b');"), [])
+    }
+
+    func testFindsMachineScrambledNames() {
+        let names = (0..<50).map { "var _0x" + String(0x1a2b + $0, radix: 16) + "=1;" }.joined()
+        XCTAssertEqual(scan(names), [.obfuscatedNames])
+    }
+
+    func testAFewScrambledLookingNamesAreIgnored() {
+        let names = (0..<49).map { "var _0x" + String(0x1a2b + $0, radix: 16) + "=1;" }.joined()
+        XCTAssertEqual(scan(names + " const _0xab = 1; const mask_0x = 2; const _0xzz99 = 3;"), [])
+    }
+
+    func testObfuscationCanBeLeftOut() {
+        XCTAssertEqual(scan("eval(" + "atob(x))", [.markers, .padding, .unicode]), [])
+    }
 }

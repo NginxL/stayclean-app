@@ -74,6 +74,12 @@ public struct TreeScanner: Sendable {
         if hits.contains(.invisibleText) {
             findings.append(.warning("long run of invisible characters (hidden code or instructions?)", path: path))
         }
+        if hits.contains(.decodeAndRun) {
+            findings.append(.warning("decodes hidden text and runs it as code in one step", path: path))
+        }
+        if hits.contains(.obfuscatedNames) {
+            findings.append(.warning("machine-obfuscated code (\(ContentScanner.obfuscatedNameThreshold)+ scrambled names)", path: path))
+        }
         return findings
     }
 
