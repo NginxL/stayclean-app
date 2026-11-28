@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="StayClean: find supply-chain backdoors before they run">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e1621"/>
+      <stop offset="1" stop-color="#101d19"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="420" rx="24" fill="url(#bg)"/>
+  <rect x="0.5" y="0.5" width="1279" height="419" rx="23.5" fill="none" stroke="#243142"/>
+
+  <!-- faint code lines: the long padded line is the trick the scanner was built to find -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#2c3b4d">
+    <text x="760" y="96">module.exports = {</text>
+    <text x="760" y="124">  content: ["./src/**/*.tsx"],</text>
+    <text x="760" y="152">  theme: { extend: {} },</text>
+    <text x="760" y="180">};</text>
+    <text x="760" y="324">plugins: [],</text>
+    <text x="760" y="352">darkMode: "class",</text>
+  </g>
+  <g>
+    <rect x="748" y="204" width="484" height="76" rx="12" fill="#1a1212" stroke="#7f2f2b"/>
+    <text x="766" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#5b6b7d">//</text>
+    <line x1="796" y1="229" x2="1010" y2="229" stroke="#5b6b7d" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <text x="1024" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#ff6b63">global.x = require(…)</text>
+    <text x="766" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#c98b87">600 spaces push the code off the screen</text>
+  </g>
+
+  <!-- shield -->
+  <g transform="translate(72 92)">
+    <path d="M52 0 L104 20 V62 C104 96 82 120 52 132 C22 120 0 96 0 62 V20 Z" fill="url(#shield)"/>
+    <path d="M30 66 L46 82 L76 48" fill="none" stroke="#06240f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="204" y="150" font-size="68" font-weight="700" fill="#f0f4f8" letter-spacing="-1.5">StayClean</text>
+    <text x="206" y="196" font-size="24" fill="#a9b6c4">Find supply-chain backdoors before they run.</text>
+
+    <g font-size="16" font-weight="600">
+      <rect x="72" y="278" width="132" height="40" rx="20" fill="#16212e" stroke="#2b3a4c"/>
+      <text x="138" y="304" text-anchor="middle" fill="#dbe4ee">macOS app</text>
+      <rect x="216" y="278" width="170" height="40" rx="20" fill="#16212e" stroke="#2b3a4c"/>
+      <text x="301" y="304" text-anchor="middle" fill="#dbe4ee">Command line</text>
+      <rect x="398" y="278" width="176" height="40" rx="20" fill="#16212e" stroke="#2b3a4c"/>
+      <text x="486" y="304" text-anchor="middle" fill="#dbe4ee">Shell scanners</text>
+    </g>
+    <text x="74" y="358" font-size="16" fill="#7d8b9a">Read-only  ·  Works offline  ·  No dependencies  ·  MIT</text>
+  </g>
+</svg>

@@ -1,23 +1,79 @@
-# stayclean
+<p align="center">
+  <img src="docs/images/banner.svg" alt="StayClean: find supply-chain backdoors before they run" width="100%">
+</p>
 
-**Check your dev machine and your repos for JavaScript supply-chain backdoors, before they run.**
+# StayClean
 
-stayclean is a set of small, read-only scanners for **macOS**, **Windows** and **git repos**.
-They look for the tricks used by real npm backdoors: a tampered npm CLI, poisoned editor
-extensions, hidden staging folders, and malicious code hidden in build configs behind hundreds
-of spaces. They never run `node`, `npm` or anything from what they scan, so they're safe to use
-on a machine you don't trust yet.
+**Check your Mac and your repositories for supply-chain backdoors, before they run.**
 
-This repository holds three things that share one set of checks:
+StayClean is a free, open-source scanner for developers. It looks for the tricks real npm
+backdoors use: a modified npm command, poisoned editor extensions, hidden staging folders,
+compromised package releases, and code hidden in build configs behind hundreds of spaces.
 
-- **StayClean.app**, a macOS app with one window: press *Scan This Mac*, or drop a repository
-  folder on it.
-- **`stayclean`**, a command-line tool with the same engine, with text, Markdown and JSON output.
-- **The shell scanners** (`mac/`, `windows/`, `repo/`): no build step, nothing to install.
+It only reads. It never runs `node`, `npm` or anything from what it scans, so it is safe to use
+on a machine or a repository you do not trust yet.
+
+| | |
+|---|---|
+| **StayClean.app** | A macOS app with one window: press *Scan This Mac*, or drop a repository folder on it. |
+| **`stayclean`** | A command-line tool with the same engine, with text, Markdown and JSON output. |
+| **Shell scanners** | Scripts for macOS, Windows and git repositories: no build step, nothing to install. They are their own project, [SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean). |
 
 > Built after a real backdoor lived for weeks on a developer's Mac, hid inside the global npm and
 > VS Code, and **survived a full wipe** because the machine was restored from infected sources.
 > These are the checks that finally found it, turned into tools anyone can use.
+
+<p align="center">
+  <img src="docs/images/app-repo-scan.png" alt="StayClean after scanning a repository that hides code behind spaces and pins a compromised chalk release" width="720">
+</p>
+
+## Quick start
+
+Build the app (macOS 14 or later, Xcode command-line tools):
+
+```bash
+git clone https://github.com/SoroushOsivand/stayclean-app.git ~/stayclean-app
+```
+
+```bash
+cd ~/stayclean-app && scripts/make-app.sh && open build/StayClean.app
+```
+
+Or scan right now with the [shell scanners](https://github.com/SoroushOsivand/stayclean), with
+nothing to build:
+
+```bash
+git clone https://github.com/SoroushOsivand/stayclean.git ~/stayclean
+```
+
+```bash
+bash ~/stayclean/mac/stayclean-mac.sh
+```
+
+```bash
+bash ~/stayclean/repo/scan-repo.sh path/to/repo
+```
+
+## The attacks, and the answer to each
+
+<p align="center">
+  <img src="docs/images/attack-chain.svg" alt="Five stages of an attack on a developer (get in, run, hide, stay, steal) and the StayClean check for each" width="100%">
+</p>
+
+An attack on a developer has five stages, and StayClean has checks for every one. Each method,
+the public incidents that used it, and what you can do yourself are described in
+**[docs/attacks.md](docs/attacks.md)**.
+
+| Incident | Year | Method | StayClean |
+|---|---|---|---|
+| Padded build-config backdoor | 2026 | Code behind hundreds of spaces, modified npm command, hidden folders | Found by shape and by marker |
+| Shai-Hulud and Shai-Hulud 2.0 | 2025 | npm worm that steals tokens and republishes itself | Markers, file names, staging folder |
+| `chalk` and `debug` | 2025 | Phished maintainer, wallet-address swapper | Exact compromised releases in lock files |
+| Nx "s1ngularity" | 2025 | Install script that uses AI tools to find secrets | Exact compromised releases, marker |
+| GlassWorm, rules-file backdoor | 2025 | Invisible Unicode in extensions and AI rules files | Invisible-text check |
+| `tj-actions/changed-files` | 2025 | CI workflow prints every secret | Workflow check |
+| "Contagious Interview" | 2023 onwards | Fake recruiter's test repository | Repository scan before install or open |
+| Trojan Source | 2021 | Text-direction characters reorder code | Direction-control check |
 
 ## What it checks
 
@@ -106,6 +162,10 @@ open build/StayClean.app
 - **Test Detection** plants a sample of everything the scanner looks for and shows that each is found.
 - Right-click a finding to show the file in Finder or copy the line.
 
+<p align="center">
+  <img src="docs/images/app-test-detection.png" alt="The Test Detection sheet: all 103 samples recognised" width="560">
+</p>
+
 The app is read-only: it never runs, changes or uploads what it scans, and it makes no network
 connections. It is signed for the Mac it was built on; it is not notarised.
 
@@ -132,6 +192,12 @@ only, `64` usage error. The app bundle carries the same tool at
 `StayClean.app/Contents/Resources/stayclean`.
 
 ## The shell scanners
+
+The shell scanners are the first version of StayClean and a project of their own:
+**[SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean)**. They need no build
+and run on macOS, Windows and anywhere with bash. Use that repository for the scripts, the
+daily schedule, the GitHub Action and the agent skill described below; a copy is kept here in
+`mac/`, `windows/` and `repo/` so the app and the scripts are tested together.
 
 **macOS**
 ```bash
@@ -233,6 +299,20 @@ repo from a stranger on your main machine. Use a throwaway VM.
 
 Found a new marker or hiding place? Please open an issue or see [SECURITY.md](SECURITY.md).
 
+## Roadmap
+
+StayClean is kept up to date as new campaigns appear. Planned next:
+
+- **Windows app** with the same engine as the Mac app. Windows has the PowerShell scanner
+  (`windows/stayclean-win.ps1`) today; it covers the original checks, not yet the newer ones.
+- **Linux** support for the command-line tool.
+- **A signed, notarised download** of the Mac app, so nothing has to be built.
+- **New campaigns** as indicator files as soon as they are public, and more hiding tricks as
+  they are found.
+
+Seen something new? Open an issue with the pattern, or add an indicator file:
+[docs/indicators.md](docs/indicators.md).
+
 ## Development
 
 ```bash
@@ -246,10 +326,10 @@ over it. See [run_instruction.md](run_instruction.md) for the full steps.
 
 ## History of this repository
 
-The shell scanners were written in September 2026 and are published as
-[SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean); their commits are kept
-here unchanged. The Swift core, the command-line tool and the macOS app were added in
-November 2026 and exist only in this repository. They were prepared with AI assistance.
+The shell scanners were written in September 2026, after the incident described above, and are
+published as [SoroushOsivand/stayclean](https://github.com/SoroushOsivand/stayclean). The
+Swift core, the command-line tool and the macOS app were added in November 2026. They were
+prepared with AI assistance.
 
 ## Author
 
