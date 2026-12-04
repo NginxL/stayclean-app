@@ -44,6 +44,19 @@ final class IndicatorTests: XCTestCase {
         XCTAssertEqual(IndicatorSet.builtIn.fileNames["setup_bun.js"], "shai-hulud-2")
     }
 
+    func testUaParserJsCampaignIncludesAllCompromisedReleases() throws {
+        let campaign = try XCTUnwrap(IndicatorSet.builtIn.campaign("ua-parser-js-2021"))
+
+        XCTAssertEqual(Set(campaign.packages), [
+            "ua-parser-js@0.7.29",
+            "ua-parser-js@0.8.0",
+            "ua-parser-js@1.0.0",
+        ])
+        XCTAssertEqual(campaign.references, [
+            "https://github.com/faisalman/ua-parser-js/issues/536"
+        ])
+    }
+
     func testSourceFilesDoNotContainTheirOwnMarkers() throws {
         let sources = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

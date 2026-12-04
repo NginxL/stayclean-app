@@ -113,6 +113,19 @@ extension IndicatorSet {
                 "@nx/workspace@20.9.0", "@nx/workspace@21.5.0", "@nx/node@20.9.0", "@nx/node@21.5.0",
                 "@nx/eslint@21.5.0", "@nx/key@3.2.0", "@nx/enterprise-cloud@3.2.0"
             ]
+        ),
+        Campaign(
+            id: "ua-parser-js-2021",
+            name: "ua-parser-js account takeover",
+            firstSeen: "2021-10",
+            summary: "The maintainer's npm account was compromised and three releases "
+                + "installed a password stealer and a cryptocurrency miner.",
+            references: [
+                "https://github.com/faisalman/ua-parser-js/issues/536"
+            ],
+            packages: [
+                "ua-parser-js@0.7.29", "ua-parser-js@0.8.0", "ua-parser-js@1.0.0"
+            ]
         )
     ])
 }
